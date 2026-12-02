@@ -5,10 +5,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import it.vle.entellocore.api.BlueskyApi;
 import it.vle.entellocore.api.TwitterPageMetadataClient;
-import it.vle.entellocore.model.ExtractedPostTwitter;
+import it.vle.entellocore.model.post.ExtractedPostTwitter;
 import it.vle.entellocore.exception.ContentExtractionException;
-import it.vle.entellocore.model.ExtractedPost;
-import it.vle.entellocore.model.ExtractedPostBluesky;
+import it.vle.entellocore.model.ContentExtractionResult;
+import it.vle.entellocore.model.post.ExtractedPost;
+import it.vle.entellocore.model.post.ExtractedPostBluesky;
 import it.vle.entellocore.model.SocialService;
 import it.vle.entellocore.parser.MetadataParser;
 import it.vle.entellocore.parser.MetadataParserFactory;
@@ -53,7 +54,7 @@ public class GalleryDlService implements ContentService {
     private final Path configurationPath;
 
     @Override
-    public ExtractedPost extract(String url, SocialService service) throws ContentExtractionException {
+    public ContentExtractionResult extract(String url, SocialService service) throws ContentExtractionException {
 
         Path directory = null;
         ExtractedPost metadata = null;
@@ -85,7 +86,7 @@ public class GalleryDlService implements ContentService {
 
             ExtractedPost enrichedPost = this.enrichBlueskyPost(metadata);
             extractionCompleted = true;
-            return enrichedPost;
+            return new ContentExtractionResult.Extracted(enrichedPost);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new ContentExtractionException("gallery-dl was interrupted", e);
@@ -139,7 +140,12 @@ public class GalleryDlService implements ContentService {
             return post;
         }
 
-        ExtractedPost embeddedPost = extract(embeddedUrl, SocialService.BLUESKY);
+        ContentExtractionResult embeddedResult = extract(embeddedUrl, SocialService.BLUESKY);
+        if (!(embeddedResult instanceof ContentExtractionResult.Extracted extracted)) {
+            return post;
+        }
+
+        ExtractedPost embeddedPost = extracted.post();
         if (embeddedPost instanceof ExtractedPostBluesky embeddedBluesky) {
             return bluesky.withEmbeddedPost(embeddedBluesky);
         }

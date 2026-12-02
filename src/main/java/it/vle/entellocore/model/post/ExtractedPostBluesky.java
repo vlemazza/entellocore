@@ -1,4 +1,4 @@
-package it.vle.entellocore.model;
+package it.vle.entellocore.model.post;
 
 import java.io.IOException;
 import java.nio.file.Path;

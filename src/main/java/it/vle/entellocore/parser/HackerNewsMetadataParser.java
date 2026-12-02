@@ -3,8 +3,8 @@ package it.vle.entellocore.parser;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
-import it.vle.entellocore.model.ExtractedPost;
-import it.vle.entellocore.model.ExtractedPostHackerNews;
+import it.vle.entellocore.model.post.ExtractedPost;
+import it.vle.entellocore.model.post.ExtractedPostHackerNews;
 
 import java.util.List;
 

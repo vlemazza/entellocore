@@ -2,11 +2,13 @@ package it.vle.entellocore.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import it.vle.entellocore.exception.ContentExtractionException;
-import it.vle.entellocore.model.ExtractedPost;
+import it.vle.entellocore.model.ContentExtractionResult;
+import it.vle.entellocore.model.post.ExtractedPost;
 import it.vle.entellocore.model.SocialService;
 import it.vle.entellocore.parser.MetadataParser;
 import it.vle.entellocore.parser.MetadataParserFactory;
 import it.vle.entellocore.service.process.ExternalProcessRunner;
+import it.vle.entellocore.utils.CoreConfiguration;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -23,24 +25,20 @@ public class YoutubeDlService implements ContentService {
     private static final Logger LOGGER = Logger.getLogger(YoutubeDlService.class.getName());
 
     private static final Duration PROCESS_TIMEOUT = Duration.ofMinutes(5);
-    private static final long MAX_VIDEO_DURATION_SECONDS = 3600;
-    private static final String FORMAT =
-            "bv[height<=720][vcodec^=avc1]+ba[acodec^=mp4a]/b[height<=720][vcodec^=avc1]";
+    private static final String FORMAT = "bv[height<=720][vcodec^=avc1]+ba[acodec^=mp4a]/b[height<=720][vcodec^=avc1]";
 
     private final String ytDlpCommand;
+    private final long maxVideoDurationSeconds;
     private final ObjectMapper mapper = new ObjectMapper();
     private final MetadataParserFactory parserFactory = new MetadataParserFactory();
 
     public YoutubeDlService() {
-        this("yt-dlp");
-    }
-
-    public YoutubeDlService(String ytDlpCommand) {
-        this.ytDlpCommand = ytDlpCommand;
+        this.ytDlpCommand = "yt-dlp";
+        this.maxVideoDurationSeconds = CoreConfiguration.youtubeDlMaxVideoDurationSeconds();
     }
 
     @Override
-    public ExtractedPost extract(String url, SocialService service) throws ContentExtractionException {
+    public ContentExtractionResult extract(String url, SocialService service) throws ContentExtractionException {
 
         Path directory = null;
         ExtractedPost post = null;
@@ -48,15 +46,23 @@ public class YoutubeDlService implements ContentService {
 
         try {
             directory = Files.createTempDirectory("ytdlp-");
-            ExternalProcessRunner.run(
+            String processOutput = ExternalProcessRunner.run(
                     this.buildCommand(url, directory),
                     PROCESS_TIMEOUT,
                     "yt-dlp failed"
             );
 
-            Path infoFile = findInfoFile(directory);
+            List<Path> infoFiles = findInfoFiles(directory);
+            if (infoFiles.isEmpty()) {
+                if (processOutput.contains("does not pass filter")) {
+                    return new ContentExtractionResult.Skipped(
+                            "Video exceeds the configured maximum duration of " + maxVideoDurationSeconds + " seconds"
+                    );
+                }
+                throw new ContentExtractionException("yt-dlp returned no video metadata");
+            }
             MetadataParser parser = parserFactory.getParser(service);
-            post = parser.parse(mapper.readTree(infoFile.toFile()));
+            post = parser.parse(mapper.readTree(infoFiles.getFirst().toFile()));
             post.addTemporaryDirectory(directory);
             List<Path> media;
             try (Stream<Path> files = Files.list(directory)) {
@@ -70,7 +76,7 @@ public class YoutubeDlService implements ContentService {
 
             post.replaceMedia(media);
             extractionCompleted = true;
-            return post;
+            return new ContentExtractionResult.Extracted(post);
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             throw new ContentExtractionException("yt-dlp was interrupted", exception);
@@ -97,7 +103,7 @@ public class YoutubeDlService implements ContentService {
                 "--no-warnings",
                 "--no-playlist",
                 "--write-info-json",
-                "--match-filter", "duration <= " + MAX_VIDEO_DURATION_SECONDS,
+                "--match-filter", "duration <= " + maxVideoDurationSeconds,
                 "--format", FORMAT,
                 "--merge-output-format", "mp4",
                 "--output", directory.resolve("%(id)s.%(ext)s").toString(),
@@ -105,11 +111,9 @@ public class YoutubeDlService implements ContentService {
         );
     }
 
-    private Path findInfoFile(Path directory) throws IOException, ContentExtractionException {
+    private List<Path> findInfoFiles(Path directory) throws IOException {
         try (Stream<Path> files = Files.list(directory)) {
-            return files.filter(path -> path.getFileName().toString().endsWith(".info.json"))
-                    .findFirst()
-                    .orElseThrow(() -> new ContentExtractionException("yt-dlp returned no video metadata"));
+            return files.filter(path -> path.getFileName().toString().endsWith(".info.json")).toList();
         }
     }
 

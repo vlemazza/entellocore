@@ -1,7 +1,7 @@
 package it.vle.entellocore.service;
 
 import it.vle.entellocore.exception.ContentExtractionException;
-import it.vle.entellocore.model.ExtractedPost;
+import it.vle.entellocore.model.ContentExtractionResult;
 import it.vle.entellocore.model.SocialService;
 import it.vle.entellocore.model.TextExtractionOutcome;
 
@@ -9,9 +9,12 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.logging.Logger;
 
 public class EntelloContentExtractionEngine
         implements ContentExtractionEngine {
+
+    private static final Logger LOGGER = Logger.getLogger(EntelloContentExtractionEngine.class.getName());
 
     private final ContentServiceFactory serviceFactory;
     private final SocialUrlResolver urlResolver =
@@ -44,14 +47,15 @@ public class EntelloContentExtractionEngine
             SocialUrlResolver.ResolvedSocialUrl resolved = resolution.get();
 
             try {
-                ExtractedPost post = extractPost(resolved);
-
-                outcomes.add(
-                        new TextExtractionOutcome.Success(
-                                resolved.originalUrl(),
-                                post
-                        )
-                );
+                ContentExtractionResult result = extractPost(resolved);
+                switch (result) {
+                    case ContentExtractionResult.Extracted extracted -> outcomes.add(
+                            new TextExtractionOutcome.Success(resolved.originalUrl(), extracted.post())
+                    );
+                    case ContentExtractionResult.Skipped skipped -> LOGGER.info(
+                            () -> "Skipping " + resolved.originalUrl() + ": " + skipped.reason()
+                    );
+                }
             } catch (ContentExtractionException exception) {
                 outcomes.add(
                         new TextExtractionOutcome.Failure(
@@ -67,18 +71,16 @@ public class EntelloContentExtractionEngine
         return List.copyOf(outcomes);
     }
 
-    private ExtractedPost extractPost(SocialUrlResolver.ResolvedSocialUrl resolved) throws ContentExtractionException, IOException, InterruptedException {
+    private ContentExtractionResult extractPost(SocialUrlResolver.ResolvedSocialUrl resolved) throws ContentExtractionException, IOException, InterruptedException {
 
         SocialService service = resolved.service();
 
         ContentService extractor = serviceFactory.createContentService(service);
 
-        ExtractedPost post = extractor.extract(resolved.normalizedUrl(), service);
-
-        if (post == null) {
-            throw new ContentExtractionException("Extractor returned no post for URL: " + resolved.originalUrl());
+        ContentExtractionResult result = extractor.extract(resolved.normalizedUrl(), service);
+        if (result == null) {
+            throw new ContentExtractionException("Extractor returned no result for URL: " + resolved.originalUrl());
         }
-
-        return post;
+        return result;
     }
 }

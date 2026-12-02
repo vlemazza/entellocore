@@ -1,8 +1,8 @@
 package it.vle.entellocore.parser;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import it.vle.entellocore.model.ExtractedPost;
-import it.vle.entellocore.model.ExtractedPostBluesky;
+import it.vle.entellocore.model.post.ExtractedPost;
+import it.vle.entellocore.model.post.ExtractedPostBluesky;
 import it.vle.entellocore.utils.DataConvert;
 
 import java.util.List;

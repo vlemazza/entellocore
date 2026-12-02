@@ -6,6 +6,8 @@ import java.nio.file.Path;
 public final class CoreConfiguration {
 
     private static final String GALLERY_DL_CONFIG = "GALLERY_DL_CONFIG";
+    private static final String YTDLP_MAX_VIDEO_DURATION_SECONDS = "YTDLP_MAX_VIDEO_DURATION_SECONDS";
+    private static final long DEFAULT_YTDLP_MAX_VIDEO_DURATION_SECONDS = 600;
 
     private CoreConfiguration() {
     }
@@ -28,5 +30,19 @@ public final class CoreConfiguration {
         }
 
         return path;
+    }
+
+    public static long youtubeDlMaxVideoDurationSeconds() {
+        String configuredValue = System.getenv(YTDLP_MAX_VIDEO_DURATION_SECONDS);
+        if (configuredValue == null || configuredValue.isBlank()) {
+            return DEFAULT_YTDLP_MAX_VIDEO_DURATION_SECONDS;
+        }
+
+        try {
+            long seconds = Long.parseLong(configuredValue.trim());
+            return seconds > 0 ? seconds : DEFAULT_YTDLP_MAX_VIDEO_DURATION_SECONDS;
+        } catch (NumberFormatException exception) {
+            return DEFAULT_YTDLP_MAX_VIDEO_DURATION_SECONDS;
+        }
     }
 }

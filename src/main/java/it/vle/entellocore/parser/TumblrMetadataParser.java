@@ -4,8 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import it.vle.entellocore.utils.DataConvert;
 import org.jsoup.Jsoup;
 
-import it.vle.entellocore.model.ExtractedPost;
-import it.vle.entellocore.model.ExtractedPostTumblr;
+import it.vle.entellocore.model.post.ExtractedPost;
+import it.vle.entellocore.model.post.ExtractedPostTumblr;
 
 import java.util.ArrayList;
 import java.util.List;

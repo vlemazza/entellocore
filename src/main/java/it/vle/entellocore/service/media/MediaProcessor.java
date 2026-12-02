@@ -1,6 +1,6 @@
 package it.vle.entellocore.service.media;
 
-import it.vle.entellocore.model.ExtractedPost;
+import it.vle.entellocore.model.post.ExtractedPost;
 
 import java.io.IOException;
 import java.nio.file.Files;

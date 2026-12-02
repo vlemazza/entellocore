@@ -64,32 +64,48 @@ Successfully extracted content is represented by `ExtractedPost` objects, which 
 
 `entellocore` handles extraction and provides shared models. Applications built on it manage their own messaging integrations and choose how to display the extracted content.
 
+## Configuration
 
-## Gallery-dl configuration
+EntelloCore uses external configuration files and environment variables to customize media download behavior at runtime.
 
-EntelloCore reads the runtime `gallery-dl` configuration from the absolute path specified by the `GALLERY_DL_CONFIG` environment variable.
+### gallery-dl
 
-A reusable configuration template is provided in:
+EntelloCore loads the `gallery-dl` configuration from the absolute path specified by the `GALLERY_DL_CONFIG` environment variable.
 
-```config/gallery-dl.conf.example```
+Configuration template is provided in:
 
-Copy it to the shared deployment configuration directory as `gallery-dl.conf` and update the required credentials and cookie paths.
-
-Example directory structure:
+```text
+config/gallery-dl.conf.example
 ```
+
+Copy this template to the shared configuration directory, rename it to `gallery-dl.conf`, and configure the required credentials and cookie file paths.
+
+Set `GALLERY_DL_CONFIG` to the absolute path of the configuration file inside the container:
+
+```env
+GALLERY_DL_CONFIG=/app/config/gallery-dl.conf
+```
+
+### yt-dlp
+
+The maximum allowed video duration for downloads handled by `yt-dlp` is defined by `YTDLP_MAX_VIDEO_DURATION_SECONDS` environment variable.
+
+If the variable is missing or contains an invalid value, EntelloCore defaults to `600` seconds (10 minutes).
+
+```env
+YTDLP_MAX_VIDEO_DURATION_SECONDS=600
+```
+
+### Shared configuration directory
+
+Entelloverse applications use the same configuration directory. Both applications mount the shared host-side `config/` directory at `/app/config` inside their containers.
+
+The directory should have the following structure:
+
+```text
 config/
 ├── gallery-dl.conf
 └── session/
-├── cookies-instagram.txt
-└── ...
-```
-Set the environment variable to the absolute configuration path:
-
-```GALLERY_DL_CONFIG=/app/config/gallery-dl.conf```
-
-Entellord and Entellogram mount the shared parent `config/` directory at `/app/config` in their containers. Both applications use the same configuration file:
-
-```
-/app/config/gallery-dl.conf
-/app/config/session/
+    ├── cookies-instagram.txt
+    └── ...
 ```

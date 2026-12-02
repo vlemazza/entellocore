@@ -1,8 +1,8 @@
 package it.vle.entellocore.parser;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import it.vle.entellocore.model.ExtractedPost;
-import it.vle.entellocore.model.ExtractedPostYoutube;
+import it.vle.entellocore.model.post.ExtractedPost;
+import it.vle.entellocore.model.post.ExtractedPostYoutube;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;

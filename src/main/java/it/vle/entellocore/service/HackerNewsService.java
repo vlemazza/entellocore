@@ -2,7 +2,7 @@ package it.vle.entellocore.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import it.vle.entellocore.model.ExtractedPost;
+import it.vle.entellocore.model.ContentExtractionResult;
 import it.vle.entellocore.model.SocialService;
 import it.vle.entellocore.parser.HackerNewsMetadataParser;
 
@@ -26,7 +26,7 @@ public class HackerNewsService implements ContentService {
     }
 
     @Override
-    public ExtractedPost extract(String url, SocialService service) {
+    public ContentExtractionResult extract(String url, SocialService service) {
 
         if (service == SocialService.NOT_AVAILABLE) {
             throw new RuntimeException("Unsupported URL");
@@ -36,7 +36,7 @@ public class HackerNewsService implements ContentService {
 
         JsonNode json = this.fetchJson(apiUrl);
 
-        return parser.parse(json);
+        return new ContentExtractionResult.Extracted(parser.parse(json));
     }
 
     private String extractId(String url) {
