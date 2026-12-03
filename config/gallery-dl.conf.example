@@ -15,7 +15,7 @@
         },
         "instagram": {
             "cookies": "/app/config/session/instagram_cookies.txt",
-            "user-agent": "<<USER-AGENT>>"
+            "filename": "{media_id}{num:?_//>02}.{extension}"
         },
         "reddit": {
             "client-id": "<<CLIENT-ID>>",
